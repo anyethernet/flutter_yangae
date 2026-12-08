@@ -30,11 +30,79 @@ class AlarmVoiceMonitor {
     await _tts.setLanguage('ko-KR');
     await _tts.setSpeechRate(0.45);
     await _tts.setVolume(1.0);
-    await _tts.setPitch(1.0);
+    await _preferFemaleKoreanVoice();
     await _tts.awaitSpeakCompletion(true);
     _timer?.cancel();
     _timer = Timer.periodic(pollInterval, (_) => _tick());
     unawaited(_tick());
+  }
+
+  /// Prefer a female Korean system voice (matches Pi `ko-KR-SunHiNeural` style).
+  Future<void> _preferFemaleKoreanVoice() async {
+    try {
+      final raw = await _tts.getVoices;
+      if (raw is! List) {
+        await _tts.setPitch(1.08);
+        return;
+      }
+
+      final koVoices = <Map<dynamic, dynamic>>[];
+      for (final item in raw) {
+        if (item is! Map) continue;
+        final locale = '${item['locale'] ?? ''}'.toLowerCase();
+        if (locale.startsWith('ko')) koVoices.add(item);
+      }
+
+      Map<dynamic, dynamic>? pick;
+      for (final voice in koVoices) {
+        final name = '${voice['name'] ?? ''}'.toLowerCase();
+        final gender = '${voice['gender'] ?? ''}'.toLowerCase();
+        final femaleHint = gender.contains('female') ||
+            name.contains('female') ||
+            name.contains('#female') ||
+            name.contains('woman') ||
+            name.contains('sunhi') ||
+            name.contains('-ism-') || // Google TTS Korean female
+            name.contains('kof') ||
+            name.contains('neural2-c');
+        final maleHint = (gender.contains('male') && !gender.contains('female')) ||
+            (name.contains('male') && !name.contains('female')) ||
+            name.contains('-kob-') || // common Google Korean male
+            name.contains('kom');
+        if (femaleHint && !maleHint) {
+          pick = voice;
+          break;
+        }
+      }
+
+      // If no explicit female tag, avoid clearly male voices.
+      if (pick == null) {
+        for (final voice in koVoices) {
+          final name = '${voice['name'] ?? ''}'.toLowerCase();
+          final gender = '${voice['gender'] ?? ''}'.toLowerCase();
+          final male = gender == 'male' ||
+              (name.contains('male') && !name.contains('female')) ||
+              name.contains('-kob-');
+          if (!male) {
+            pick = voice;
+            break;
+          }
+        }
+      }
+      pick ??= koVoices.isNotEmpty ? koVoices.first : null;
+
+      if (pick != null) {
+        await _tts.setVoice({
+          'name': '${pick['name']}',
+          'locale': '${pick['locale'] ?? 'ko-KR'}',
+        });
+        await _tts.setPitch(1.0);
+      } else {
+        await _tts.setPitch(1.08);
+      }
+    } catch (_) {
+      await _tts.setPitch(1.08);
+    }
   }
 
   Future<void> stop() async {

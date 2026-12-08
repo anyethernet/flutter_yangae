@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'alarm_voice.dart';
+import 'tts_setup.dart';
 
 const String kBrandName = 'MCOPIA,.CO.LTD';
 const String kDefaultHost = '192.168.1.160';
@@ -487,6 +488,9 @@ class _SettingsSheetState extends State<SettingsSheet> {
   String? _hostError;
   String? _portError;
   String? _pathError;
+  KoreanTtsStatus? _ttsStatus;
+  bool _ttsBusy = false;
+  String? _ttsMessage;
 
   @override
   void initState() {
@@ -496,6 +500,34 @@ class _SettingsSheetState extends State<SettingsSheet> {
     _path = TextEditingController(text: widget.initial.path);
     _autoStart = widget.initial.autoStartOnBoot;
     _localVoice = widget.initial.localAlarmVoice;
+    _refreshTtsStatus();
+  }
+
+  Future<void> _refreshTtsStatus() async {
+    final status = await TtsSetup.checkStatus();
+    if (!mounted) return;
+    setState(() => _ttsStatus = status);
+  }
+
+  Future<void> _installKoreanVoice() async {
+    setState(() {
+      _ttsBusy = true;
+      _ttsMessage = '한국어 음성 설치 화면을 엽니다…';
+    });
+    final result = await TtsSetup.installKoreanVoice();
+    if (!mounted) return;
+    setState(() {
+      _ttsBusy = false;
+      if (result == 'opened') {
+        _ttsMessage = '설치 화면에서 한국어(Korean)를 받아주세요. 끝나면 아래 새로고침을 누르세요.';
+      } else if (result == 'store') {
+        _ttsMessage = 'Google 텍스트 음성 변환 앱 페이지를 열었습니다.';
+      } else if (result == 'unsupported') {
+        _ttsMessage = '이 환경에서는 설치 화면을 열 수 없습니다.';
+      } else {
+        _ttsMessage = '설치 화면을 열지 못했습니다. TTS 설정/스토어 버튼을 사용해 보세요.';
+      }
+    });
   }
 
   @override
@@ -640,6 +672,70 @@ class _SettingsSheetState extends State<SettingsSheet> {
               subtitle: const Text('서버 음성 ON이고 경보 활성 시 휴대폰 TTS 재생'),
               value: _localVoice,
               onChanged: (value) => setState(() => _localVoice = value),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF101913),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFF2A3B31)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _ttsStatus?.summary ?? '한국어 음성 상태 확인 중…',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  if (_ttsMessage != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _ttsMessage!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF9BB5A3),
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  FilledButton.tonal(
+                    onPressed: _ttsBusy ? null : _installKoreanVoice,
+                    child: Text(_ttsBusy ? '여는 중…' : '한국어 음성 설치'),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _ttsBusy
+                              ? null
+                              : () async {
+                                  await TtsSetup.openTtsSettings();
+                                },
+                          child: const Text('TTS 설정'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _ttsBusy ? null : _refreshTtsStatus,
+                          child: const Text('상태 새로고침'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  TextButton(
+                    onPressed: _ttsBusy
+                        ? null
+                        : () async {
+                            await TtsSetup.openGoogleTtsStore();
+                          },
+                    child: const Text('Google TTS 앱 설치/업데이트'),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             FilledButton(

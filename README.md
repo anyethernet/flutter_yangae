@@ -9,6 +9,7 @@ MCOPIA 양액 원격 제어 Android 앱입니다.
 - **부팅 시 자동 실행** (전체화면)
 - WebView로 장치 화면 표시·터치 제어
 - **앱 경보 음성**: 서버 경보+음성 ON 시 휴대폰 TTS로 한국어 안내
+- **한국어 음성 설치**: 설정에서 시스템 TTS 한국어 데이터/여성 음성 설치 화면 열기
 - 앱 아이콘 포함
 
 ## APK 다운로드
@@ -16,9 +17,15 @@ MCOPIA 양액 원격 제어 Android 앱입니다.
 최신 APK는 GitHub Releases에서 받을 수 있습니다.
 
 - 릴리스 페이지: https://github.com/anyethernet/flutter_yangae/releases
-- 직접 다운로드(최신 `v1.0.0`): https://github.com/anyethernet/flutter_yangae/releases/download/v1.0.0/app-release.apk
+- 직접 다운로드(최신 `v1.0.1`): https://github.com/anyethernet/flutter_yangae/releases/download/v1.0.1/app-release.apk
 
 Android에서 위 APK를 설치하면 됩니다. (알 수 없는 출처 설치 허용 필요)
+
+### 한국어 여성 음성이 안 나올 때
+1. 앱 설정 → **한국어 음성 설치**
+2. 목록에서 **Korean / 한국어** 다운로드
+3. 필요 시 **Google TTS 앱 설치/업데이트**
+4. **상태 새로고침** 후 경보 음성 확인
 
 ## 실행 / 빌드
 
