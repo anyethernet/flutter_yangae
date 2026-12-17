@@ -8,7 +8,7 @@ import 'tts_setup.dart';
 
 const String kBrandName = 'MCOPIA,.CO.LTD';
 const String kDefaultHost = '192.168.1.160';
-const String kDefaultPort = '80';
+const String kDefaultPort = '8088';
 const String kDefaultPath = '/';
 
 Future<void> main() async {
@@ -257,6 +257,8 @@ class _RemoteControlPageState extends State<RemoteControlPage> {
           },
           onWebResourceError: (error) {
             if (!mounted) return;
+            // Fonts, favicon, and other subresources must not replace the page.
+            if (error.isForMainFrame == false) return;
             setState(() {
               _loading = false;
               _error =
@@ -622,7 +624,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'IP, 경로, 포트를 저장합니다. 기본값은 192.168.1.160:80 입니다.',
+              'IP, 경로, 포트를 저장합니다. 기본값은 192.168.1.160:8088 입니다.',
               style: TextStyle(color: Color(0xFF9BB5A3), fontSize: 13),
             ),
             const SizedBox(height: 18),
